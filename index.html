@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برا السالفة Pro | الملكية</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div class="app-wrapper">
+        <div class="glow-bg"></div>
+
+        <!-- Mode Selection Screen -->
+        <section id="screen-mode" class="screen active">
+            <div class="logo-area">
+                <div class="crown-icon"><i data-lucide="crown"></i></div>
+                <h1 class="main-title">برا السالفة <span class="pro-badge">PRO</span></h1>
+                <p>اختر طريقة اللعب</p>
+            </div>
+            
+            <div class="mode-buttons">
+                <button class="mode-btn" onclick="setMode('local')">
+                    <i data-lucide="users"></i>
+                    <span>لعب محلي (جوال واحد)</span>
+                </button>
+                <button class="mode-btn disabled-visual" onclick="setMode('online')">
+                    <i data-lucide="globe"></i>
+                    <span>لعب أونلاين (إنشاء/انضمام)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Multiplayer Setup Screen -->
+        <section id="screen-multiplayer" class="screen">
+            <div class="logo-area">
+                <h2>لعب أونلاين</h2>
+            </div>
+            
+            <div class="multi-setup-box">
+                <button class="btn-primary" onclick="createRoom()">إنشاء غرفة جديدة</button>
+                <div class="divider"><span>أو</span></div>
+                <div class="join-input-group">
+                    <input type="text" id="room-input" placeholder="ادخل كود الغرفة">
+                    <button class="btn-secondary" onclick="joinRoom()">انضمام</button>
+                </div>
+            </div>
+            <button class="btn-ghost" onclick="showScreen('mode')">رجوع</button>
+        </section>
+
+        <!-- Lobby Screen -->
+        <section id="screen-lobby" class="screen">
+            <div class="lobby-header">
+                <h2>جاهزين للسالفة؟ 🔥</h2>
+                <p>شارك الكود مع أخوياك عشان يدخلون معك</p>
+            </div>
+            
+            <div class="room-code-card">
+                <span class="code-label">كود الغرفة</span>
+                <div class="code-wrapper">
+                    <h1 id="room-code-display">----</h1>
+                    <button class="copy-btn" onclick="copyRoomCode()">
+                        <i data-lucide="copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="lobby-status">
+                <div class="players-count-badge">اللاعبين: <span id="current-players-count">1</span></div>
+                <div class="lobby-list" id="lobby-players">
+                    <!-- Players joined -->
+                </div>
+            </div>
+
+            <button class="btn-primary hidden" id="host-start-btn" onclick="hostStartGame()">ابدأ اللعب الآن</button>
+            <div id="guest-msg" class="waiting-box hidden">
+                <div class="loader"></div>
+                <p>في انتظار المضيّف يبدأ اللعبة...</p>
+            </div>
+            <button class="btn-ghost" onclick="leaveRoom()">الخروج من الغرفة</button>
+        </section>
+
+        <!-- Start Screen (Setup) -->
+        <section id="screen-start" class="screen">
+            <div class="logo-area">
+                <div class="crown-icon"><i data-lucide="crown"></i></div>
+                <h1 class="main-title">إعدادات اللعبة</h1>
+            </div>
+            
+            <div class="setup-box">
+                <div class="config-item" id="player-count-setup">
+                    <label>عدد اللاعبين</label>
+                    <div class="counter">
+                        <button onclick="changePlayerCount(-1)"><i data-lucide="minus"></i></button>
+                        <span id="player-count">3</span>
+                        <button onclick="changePlayerCount(1)"><i data-lucide="plus"></i></button>
+                    </div>
+                </div>
+
+                <div class="config-item">
+                    <label>اختر الموضوع</label>
+                    <div class="category-grid" id="category-list">
+                        <!-- Categories injected by JS (including Random) -->
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="startGame()">ابدأ اللعب</button>
+            <button class="btn-ghost" id="setup-back-btn" onclick="showScreen('mode')">رجوع</button>
+        </section>
+
+        <!-- Reveal Phase Screen -->
+        <section id="screen-reveal" class="screen">
+            <div class="reveal-header">
+                <h2 id="reveal-title">اللاعب رقم 1</h2>
+                <p id="reveal-instr">مرر الجوال ولا تخلي أحد يشوف!</p>
+            </div>
+
+            <div class="card-container">
+                <div class="secret-card" id="main-card">
+                    <div class="card-front">
+                        <i data-lucide="eye"></i>
+                        <span>اضغط للعرض</span>
+                    </div>
+                    <div class="card-back">
+                        <div id="role-icon"><i data-lucide="user-check"></i></div>
+                        <h3 id="role-text">شاورما</h3>
+                        <p id="role-sub">أنت داخل السالفة</p>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-secondary hidden" id="next-player-btn" onclick="nextReveal()">اللاعب التالي</button>
+            <button class="btn-primary hidden" id="finish-reveal-btn" onclick="startInGame()">انطلقنا!</button>
+        </section>
+
+        <!-- In-Game Screen -->
+        <section id="screen-game" class="screen">
+            <div class="game-hud">
+                <div class="timer">
+                    <i data-lucide="timer"></i>
+                    <span id="game-timer">00:00</span>
+                </div>
+                <div class="current-category">الموضوع: <span id="game-cat-name">أكل</span></div>
+            </div>
+
+            <div class="game-instructions">
+                <h2>وقت التحقيق 🔍</h2>
+                <p>اسألوا بعض وشوفوا مين اللي يرقّع ومو فاهم شي!</p>
+            </div>
+
+            <div class="player-list-view" id="player-status-grid">
+                <!-- Players list -->
+            </div>
+
+            <button class="btn-danger" id="reveal-imposter-btn" onclick="revealImposter()">كشف "برا السالفة"</button>
+        </section>
+
+        <!-- Result Screen -->
+        <section id="screen-result" class="screen">
+            <div class="result-box">
+                <div class="result-icon imposter"><i data-lucide="ghost"></i></div>
+                <h2>برا السالفة هو:</h2>
+                <h1 id="imposter-name" class="gradient-text">اللاعب رقم 2</h1>
+                <div class="secret-revealed">
+                    <p>الموضوع كان:</p>
+                    <h2 id="final-word">سليق</h2>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="resetToStart()">لعبة جديدة</button>
+        </section>
+    </div>
+
+    <script src="game.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>
